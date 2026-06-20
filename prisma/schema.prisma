@@ -1,0 +1,61 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model File {
+  id           String    @id @default(cuid())
+  slug         String    @unique
+  statsToken   String    @unique
+  originalName String
+  storedName   String
+  mimeType     String
+  extension    String
+  size         BigInt
+  storagePath  String
+  uploadIp     String
+  expiresAt    DateTime?
+  isPermanent  Boolean   @default(false)
+  views        Int       @default(0)
+  downloads    Int       @default(0)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  deletedAt    DateTime?
+
+  @@index([slug])
+  @@index([statsToken])
+  @@index([uploadIp])
+  @@index([expiresAt])
+  @@index([deletedAt])
+}
+
+model Setting {
+  id    String @id @default(cuid())
+  key   String @unique
+  value String
+
+  @@index([key])
+}
+
+// Persisted OTP store for admin 2FA login.
+// Using the database (instead of an in-memory Map) means OTP codes survive
+// server restarts, hot-reloads in dev, and multiple serverless instances in
+// production - this is what fixes the "OTP kadaluarsa padahal baru dikirim"
+// bug where users had to log in twice.
+model AdminOtp {
+  id        String    @id @default(cuid())
+  sessionId String    @unique
+  code      String
+  ip        String?
+  userAgent String?
+  used      Boolean   @default(false)
+  expiresAt DateTime
+  createdAt DateTime  @default(now())
+
+  @@index([sessionId])
+  @@index([expiresAt])
+}
